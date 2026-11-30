@@ -1,44 +1,39 @@
-# How AI was used
+# AI usage log
 
-I built this with Claude Code (Claude Opus 5.5). The AI wrote most of the code and tests; I set the direction, approved each step and overruled it where I disagreed. The brief grades judgment, so this file lists those calls.
+## Tool
 
-## Setup
+Claude Code with Claude Opus 5.5. The AI wrote most of the code and tests; I set the direction, approved each step and overruled it where I disagreed. Its standing rules are in [`CLAUDE.md`](CLAUDE.md): fixed stack, only what the brief asks, a failing test before every change, no commits without my go-ahead.
 
-- **[`CLAUDE.md`](CLAUDE.md)** holds the agent's rules: fixed stack, only what the brief asks, ask before adding a dependency, a failing test before every change, no commits without my go-ahead.
-- **[`docs/BRIEF.md`](docs/BRIEF.md)** is the brief, word for word, so the agent and the reviewers worked to the same scope.
-- **[`DECISIONS.md`](DECISIONS.md)** came before the code and grew with it. Every assumption has its reason.
+## What I asked
 
-## My decisions
+1. Plan the best AI-assisted workflow for the task, and the decisions that needed making, before writing any code.
+2. Compare stack options (Express vs Nest vs Fastify, the ORM, the test runner, alternatives to Zod).
+3. Scaffold the repo with a decisions draft and the contracts, then build one slice at a time, tests first: health → POST and validation → mock provider → persistence → idempotency → GET. I approved each slice before the next.
+4. Write the README, then review the code twice: a line-by-line bug review, and a separate agent that saw only the brief and the repo and graded it as a skeptical hiring reviewer.
+5. Fix what the reviews found, check folder naming, write this log, and record a live run against the built server ([`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md)).
 
-| Decision | AI's default | Why |
+## What I kept
+
+- **The architecture:** routes → service → provider and repository interfaces, with the database's unique index deciding idempotency.
+- **The claim-first idempotency flow**, including freeing the key after a failure (trade-off in [`DECISIONS.md`](DECISIONS.md)).
+- **The test suite**, which checks behaviour directly: the provider spy's call count for duplicates, a race on one key, a restart against a real database file.
+- **Fixes for what the reviews found**, each now with a test:
+  - a database error after classification left the key blocked forever
+  - a newline in `sku` caused a 502 on every retry
+  - a bad `CLASSIFY_TIMEOUT_MS` made every request time out
+  - the action didn't address what made a report urgent
+  - error logs could include the condition note
+  - ts-jest doesn't type-check, hence `npm run check`
+- **The mock provider's negation rules**, which a reviewer suggested cutting. Without them, "no visible damage" is classified as DAMAGE.
+
+## What I rejected
+
+| AI proposed | I chose | Why |
 |---|---|---|
-| Plan the workflow and the decisions before any code | — | The brief grades judgment, so the decisions had to exist in writing first, not be reverse-engineered from the code. |
-| Express 5 | Fastify | I know Express and can defend every line. Fastify gives nothing extra at four endpoints. |
-| Joi | Zod | Same reason. The cost, hand-written types, is covered by `Joi.object<T, true>` and the tests. |
-| Sequelize on SQLite, Jest | better-sqlite3, Vitest | Tools I use day to day. Sequelize sits behind a repository interface, so moving to Postgres is a dialect change. |
-| One slice at a time, each approved before the next | — | Every step stayed small enough to review: health → POST → mock → persistence → idempotency → GET. |
-| Hardening and review before the optional real model | Build the real provider next | A correct, reviewed core is worth more than an optional feature. Two independent reviews ran at this point. |
-| Cut the stub-service HTTP tests and their interface | Keep them | They duplicated the end-to-end tests and tested a fake. The full suite runs in under a second against real SQLite. |
-| Keep the mock provider's negation rules | (Reviewer) cut the mock to about 25 lines | Without them, "no visible damage" is classified as DAMAGE. |
-| `routes/` + `middleware/` | `http/` | The usual Express layout, so readers find things where they expect. |
-| Name it `mock-provider`, matching the brief | `rules-provider` | The brief asks for a mock provider. A reviewer searches for that word. |
-| No real-model provider in v1 | — | It is optional. The interface and the output check make it a drop-in later. |
-
-## What the reviews caught
-
-Each of these was fixed and now has a test:
-- **Stuck key:** a database error after classification left the idempotency key blocked forever. Any failure now frees it.
-- **Newline in an ID:** a newline in `sku` caused a 502 on every retry. Control characters are now rejected at input.
-- **Late config failure:** a bad `CLASSIFY_TIMEOUT_MS` made every request time out. Settings are now checked at startup.
-- **Action not matching severity:** "90% short, minor scuffs" got a damage action. The most severe issue now sets category, severity and action together.
-- **Logging leak:** error logs could include the condition note. They now hold field names and stacks only.
-- **Typecheck gap:** ts-jest doesn't type-check, so `npm run check` runs `tsc` plus the tests.
-
-## How I verified it
-
-The tests check behaviour directly, not structure:
-- the provider spy's call count for duplicates
-- a race on one key
-- a restart against a real database file
-
-I also asked for a live run against the built server; see [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md).
+| Fastify | Express 5 | I know Express and can defend every line. Fastify gives nothing extra at four endpoints. |
+| Zod | Joi | Same reason. The cost, hand-written types, is covered by `Joi.object<T, true>` and the tests. |
+| better-sqlite3, Vitest | Sequelize on SQLite, Jest | Tools I use day to day. Sequelize sits behind a repository interface, so moving to Postgres is a dialect change. |
+| Keep stub-service HTTP tests plus an interface for them | Cut both | They duplicated the end-to-end tests and tested a fake. The full suite runs in under a second against real SQLite. |
+| An `http/` folder | `routes/` + `middleware/` | The usual Express layout, so readers find things where they expect. |
+| `rules-provider` | `mock-provider` | The brief asks for a mock provider, and a reviewer searches for that word. |
+| Build the real-model provider next | Not in v1 | It is optional. The interface and the output check make it a drop-in later. |

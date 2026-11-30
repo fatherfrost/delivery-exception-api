@@ -6,11 +6,11 @@ v1 backend for inbound delivery exceptions: a factory dock reports a short, dama
 - **Idempotency:** the same `idempotencyKey` returns the original record and never calls the provider again, including under concurrent retries.
 - **Persistence:** SQLite through Sequelize. A unique index on the key makes the database, not app code, the arbiter.
 
-The brief is in [`docs/BRIEF.md`](docs/BRIEF.md). Every assumption and trade-off is in [`DECISIONS.md`](DECISIONS.md). How AI tools were used, and where they were overruled, is in [`AI_USAGE.md`](AI_USAGE.md).
+The key assumptions and trade-offs are summarised below; the full list, each with its reason, is in [`DECISIONS.md`](DECISIONS.md). The AI usage log is in [`AI_USAGE.md`](AI_USAGE.md).
 
-## Run it
+## Install, run, test
 
-Requires Node 22 (`nvm use` reads `.nvmrc`).
+Requires Node 22.9 or later (`nvm use` reads `.nvmrc`).
 
 ```bash
 npm ci
@@ -20,7 +20,7 @@ npm run dev       # http://localhost:3000, creates ./delivery-exceptions.sqlite
 
 `npm run check` runs the typecheck and the tests together. `npm run build && npm start` runs the compiled build.
 
-Optional environment variables. All have defaults, and a malformed value stops startup with a clear error:
+Configuration is optional. To override a default, `cp .env.example .env` and edit it; `npm run dev` and `npm start` load `.env` when it exists. A malformed value stops startup with a clear error:
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -108,7 +108,36 @@ provider    repository
 - A keyword is cancelled by "no / not / without" within four words before it in the same clause: "no visible damage" is not damage.
 - The input carries no dates, so **LATE can only be inferred from the note**. That is the main gap in the brief's data model.
 
-A real model plugs in as another `ClassificationProvider`; nothing else changes.
+## The provider interface
+
+[`src/providers/classification-provider.ts`](src/providers/classification-provider.ts):
+
+```ts
+export interface ClassificationProvider {
+  readonly name: string;           // stored on every record, e.g. "mock-rules"
+  readonly model: string | null;   // model id for a real provider, null for the mock
+  classify(report: ExceptionReport, options: { signal: AbortSignal }): Promise<Classification>;
+}
+// ExceptionReport = the request without idempotencyKey
+// Classification  = { category, severity, action }
+```
+
+The service owns everything around the call, so a provider only has to classify:
+- the timeout and the `AbortSignal`
+- validating the output (enums, a single-line action of at most 240 chars; unknown keys are stripped)
+- recording `name` and `model` on the record
+
+A real model is a second class implementing this interface. It is chosen in `src/server.ts`, for example by a `PROVIDER` variable. No route, service or test changes.
+
+## Key assumptions and trade-offs
+
+- **LATE comes from the note only.** The input has no dates, so lateness can only be read from `conditionNote`.
+- **One category per report.** The most severe issue wins, so category, severity and action describe the same problem.
+- **Idempotency keys are global.** Same key + same (trimmed) body replays with 200. Same key + different body is 409. A concurrent duplicate gets 409 "in progress" rather than waiting.
+- **A failed attempt stores nothing and frees the key**, so a retry calls the provider again. "Must not call the provider again" is read as protecting a *stored* record. The cost: a slow real model can be billed twice.
+- **Reports with nothing wrong are stored** as OTHER / LOW, not rejected. Over-delivery is accepted the same way.
+- **Strict input.** Unknown fields, numbers sent as strings, and control characters in IDs are all rejected (400).
+- **SQLite + `sequelize.sync()`** keeps setup at zero for a reviewer. Migrations and Postgres come before any shared environment; the repository interface makes that a dialect change.
 
 ## Tests
 
@@ -124,7 +153,10 @@ A real model plugs in as another `ClassificationProvider`; nothing else changes.
 
 - **A PENDING claim left behind by a process crash keeps its key blocked** (409) until removed by hand. Ordinary failures (provider or database) free the key. Next step: a claim expiry. Not built because v1 is a single process.
 - **A failed attempt frees the key, so a retry calls the provider again.** A real model that answers just after the timeout is billed twice. This is accepted; see `DECISIONS.md` for the reasoning.
-- The provider is chosen in `src/server.ts`. A real model would add a `PROVIDER` variable there; no other file changes.
-- `sequelize.sync()` instead of migrations. Migrations come before any shared environment.
+- No real-model provider in v1. It is optional in the brief; see the provider interface above.
 - No auth, rate limiting or listing endpoint: out of scope for this slice.
 - `npm audit` flags a moderate `uuid` advisory through Sequelize 6. It does not apply to how Sequelize uses it; see `DECISIONS.md`.
+
+## AI usage
+
+Built with Claude Code (Claude Opus 5.5). [`AI_USAGE.md`](AI_USAGE.md) logs what I asked, what I kept and what I rejected.
