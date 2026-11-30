@@ -49,7 +49,7 @@ export const classificationSchema = Joi.object<Classification, true>({
   action: Joi.string()
     .trim()
     .min(1)
-    // The rules provider's longest action is 213 chars with 64-char IDs; see the rules-provider tests.
+    // The mock provider's longest action is 213 chars with 64-char IDs; see the mock-provider tests.
     .max(240)
     .pattern(/^[^\r\n]+$/, 'single line')
     .required(),

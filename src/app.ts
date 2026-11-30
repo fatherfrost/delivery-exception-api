@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { AppError } from './errors';
-import { deliveryExceptionsRouter } from './http/delivery-exceptions-router';
+import { deliveryExceptionsRouter } from './routes/delivery-exceptions';
 import type { DeliveryExceptionService } from './services/delivery-exception-service';
 
 export interface AppDeps {

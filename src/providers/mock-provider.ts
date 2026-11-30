@@ -24,7 +24,7 @@ interface Finding {
  * The most severe finding wins, so category, severity and action always describe the same problem.
  * Ties go DAMAGE > SHORTAGE > LATE.
  */
-export class RulesClassificationProvider implements ClassificationProvider {
+export class MockClassificationProvider implements ClassificationProvider {
   readonly name = 'mock-rules';
   readonly model = null;
 

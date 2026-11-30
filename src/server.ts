@@ -1,14 +1,14 @@
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { openSequelizeRepository } from './persistence/sequelize-repository';
-import { RulesClassificationProvider } from './providers/rules-provider';
+import { MockClassificationProvider } from './providers/mock-provider';
 import { createDeliveryExceptionService } from './services/delivery-exception-service';
 
 async function main() {
   const { port, databasePath, classifyTimeoutMs: timeoutMs } = loadConfig(process.env);
 
   const repository = await openSequelizeRepository(databasePath);
-  const provider = new RulesClassificationProvider();
+  const provider = new MockClassificationProvider();
   const service = createDeliveryExceptionService({ provider, repository, timeoutMs });
   const app = createApp({ service, providerName: provider.name, pingDb: () => repository.ping() });
 

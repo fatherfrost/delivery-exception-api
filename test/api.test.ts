@@ -5,7 +5,7 @@ import { openSequelizeRepository } from '../src/persistence/sequelize-repository
 import { createDeliveryExceptionService } from '../src/services/delivery-exception-service';
 import { spyProvider, validInput } from './fixtures';
 
-// Everything runs through HTTP, the real service, in-memory SQLite and the rules provider behind a spy.
+// Everything runs through HTTP, the real service, in-memory SQLite and the mock provider behind a spy.
 function buildApp(repository: DeliveryExceptionRepository, provider = spyProvider()) {
   const service = createDeliveryExceptionService({ provider, repository, timeoutMs: 1000 });
   return createApp({ service, providerName: provider.name, pingDb: () => repository.ping() });

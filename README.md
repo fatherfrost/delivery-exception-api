@@ -2,7 +2,7 @@
 
 v1 backend for inbound delivery exceptions: a factory dock reports a short, damaged or late supplier delivery, and the service classifies it, stores it and returns the stored record.
 
-- **Classification** goes through a replaceable `ClassificationProvider`. The default is a deterministic rules provider, so **no API key or configuration is needed**.
+- **Classification** goes through a replaceable `ClassificationProvider`. The default is a deterministic mock provider (`mock-rules`), so **no API key or configuration is needed**.
 - **Idempotency:** the same `idempotencyKey` returns the original record and never calls the provider again, including under concurrent retries.
 - **Persistence:** SQLite through Sequelize. A unique index on the key makes the database, not app code, the arbiter.
 
@@ -75,7 +75,7 @@ Unknown fields are rejected, and numbers sent as strings are rejected rather tha
 ## How it works
 
 ```
-routes (src/http)      validate the body, map outcomes to status codes
+routes (src/routes)    validate the body (src/middleware), map outcomes to status codes
    │
 service                hash the report → claim the key → classify → complete
    │          │
@@ -95,7 +95,7 @@ provider    repository
 
 ### The mock provider
 
-`mock-rules` (`src/providers/rules-provider.ts`) is deterministic:
+`mock-rules` (`src/providers/mock-provider.ts`) is deterministic:
 
 | Category | Detected when | Severity |
 |---|---|---|
@@ -117,7 +117,7 @@ A real model plugs in as another `ClassificationProvider`; nothing else changes.
 | `test/api.test.ts` | Everything over HTTP, end to end through the real service and SQLite. It opens with **the brief's required cases**: happy path, duplicate key (provider called exactly once), invalid input (missing sku, negative quantity), health. Then every validation rule and body error, reused key, provider failure and retry, GET (incl. 404s), and the database going away (503 / 500) |
 | `test/delivery-exception-service.test.ts` | concurrent identical requests (one provider call), any failure after the claim releases the key (provider error, invalid output, timeout, failed save), extra provider keys stripped, nothing sensitive logged |
 | `test/sequelize-repository.test.ts` | claim / complete / release semantics, the five-way race, survival across a restart on a real file |
-| `test/rules-provider.test.ts` | every rule, negation, precedence, output always passes the schema at max-length inputs |
+| `test/mock-provider.test.ts` | every rule, negation, precedence, output always passes the schema at max-length inputs |
 | `test/config.test.ts` | defaults, and malformed settings rejected at startup |
 
 ## Known limits and next steps

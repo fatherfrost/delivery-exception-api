@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { deliveryExceptionInputSchema, type DeliveryExceptionInput } from '../domain/schemas';
 import type { DeliveryExceptionService } from '../services/delivery-exception-service';
-import { validateBody } from './validate-body';
+import { validateBody } from '../middleware/validate-body';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

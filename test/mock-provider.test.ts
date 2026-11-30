@@ -1,9 +1,9 @@
 import { classificationSchema, type Category, type ExceptionReport, type Severity } from '../src/domain/schemas';
 import type { ClassificationProvider } from '../src/providers/classification-provider';
-import { RulesClassificationProvider } from '../src/providers/rules-provider';
+import { MockClassificationProvider } from '../src/providers/mock-provider';
 
 // Typed as the interface: these tests exercise it the way the service will.
-const provider: ClassificationProvider = new RulesClassificationProvider();
+const provider: ClassificationProvider = new MockClassificationProvider();
 const signal = new AbortController().signal;
 
 function report(overrides: Partial<ExceptionReport> = {}): ExceptionReport {
@@ -18,7 +18,7 @@ function report(overrides: Partial<ExceptionReport> = {}): ExceptionReport {
   };
 }
 
-describe('RulesClassificationProvider', () => {
+describe('MockClassificationProvider', () => {
   it.each<[string, Partial<ExceptionReport>, Category, Severity]>([
     // Shortage severity follows the shortfall ratio.
     ['5% short', { receivedQty: 95 }, 'SHORTAGE', 'LOW'],

@@ -18,7 +18,7 @@ Node 22, TypeScript 6 (CommonJS), Express 5, Joi 18, Sequelize 6 on SQLite (`sql
 - Every behaviour change starts with a failing test. A test that the provider was not called must assert on a spy's call count.
 - Work in thin slices: health → POST + validation → mock provider → persistence → idempotency → GET → optional real provider. Never commit; the author reviews and commits each slice.
 - Any new assumption goes into `DECISIONS.md` in the same change, with its reason.
-- Layers: routes (`src/http`) → service (`src/services`) → `ClassificationProvider` + `DeliveryExceptionRepository` interfaces. Routes only validate and map outcomes to HTTP. Business rules live in the service. Nothing outside `src/persistence` imports Sequelize.
+- Layers: routes (`src/routes`, with middleware in `src/middleware`) → service (`src/services`) → `ClassificationProvider` + `DeliveryExceptionRepository` interfaces. Routes only validate and map outcomes to HTTP. Business rules live in the service. Nothing outside `src/persistence` imports Sequelize.
 - HTTP behaviour is tested end to end in `test/api.test.ts` against in-memory SQLite. Do not add stubbed-service HTTP tests; only the provider is replaced (with `spyProvider`).
 - Use synthetic data only (e.g. `WH-TEST-01`, `SKU-0001`). Never log `conditionNote` or API keys.
 - Joi does not infer types. When a schema in `src/domain/schemas.ts` changes, update its interface in the same file. Keep `Joi.object<T, true>` so the compiler catches key drift.

@@ -1,6 +1,6 @@
 import type { DeliveryExceptionInput } from '../src/domain/schemas';
 import type { ClassificationProvider } from '../src/providers/classification-provider';
-import { RulesClassificationProvider } from '../src/providers/rules-provider';
+import { MockClassificationProvider } from '../src/providers/mock-provider';
 
 export function validInput(overrides: Partial<DeliveryExceptionInput> = {}): DeliveryExceptionInput {
   return {
@@ -17,9 +17,9 @@ export function validInput(overrides: Partial<DeliveryExceptionInput> = {}): Del
 
 type Classify = ClassificationProvider['classify'];
 
-/** The real rules provider behind a jest spy, so tests can count calls or swap in a failure. */
+/** The real mock provider behind a jest spy, so tests can count calls or swap in a failure. */
 export function spyProvider(impl?: Classify) {
-  const rules: ClassificationProvider = new RulesClassificationProvider();
-  const classify = jest.fn<ReturnType<Classify>, Parameters<Classify>>(impl ?? ((r, o) => rules.classify(r, o)));
+  const mock: ClassificationProvider = new MockClassificationProvider();
+  const classify = jest.fn<ReturnType<Classify>, Parameters<Classify>>(impl ?? ((r, o) => mock.classify(r, o)));
   return { name: 'spy-rules', model: null, classify } satisfies ClassificationProvider;
 }
