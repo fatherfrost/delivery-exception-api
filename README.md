@@ -6,7 +6,7 @@ v1 backend for inbound delivery exceptions: a factory dock reports a short, dama
 - **Idempotency:** the same `idempotencyKey` returns the original record and never calls the provider again, including under concurrent retries.
 - **Persistence:** SQLite through Sequelize. A unique index on the key makes the database, not app code, the arbiter.
 
-The brief is in [`docs/BRIEF.md`](docs/BRIEF.md). Every assumption and trade-off is in [`DECISIONS.md`](DECISIONS.md).
+The brief is in [`docs/BRIEF.md`](docs/BRIEF.md). Every assumption and trade-off is in [`DECISIONS.md`](DECISIONS.md). How AI tools were used, and where they were overruled, is in [`AI_USAGE.md`](AI_USAGE.md).
 
 ## Run it
 
